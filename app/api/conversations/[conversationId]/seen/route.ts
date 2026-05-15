@@ -86,3 +86,46 @@ export async function POST(request: Request, { params }: { params: IParams }) {
     return new NextResponse("Internal Error", { status: 500 });
   }
 }
+
+
+export async function DELETE(request: Request, { params }: { params: IParams }) {
+    try {
+        const { conversationId } = await params;
+        const currentUser = await getCurrentUser();
+
+        if (!currentUser?.id) {
+            return new NextResponse('Unauthorized', { status: 401 });
+        }
+
+        if (!conversationId) {
+            return new NextResponse('ConversationId is required', { status: 400 });
+        }
+
+        const conversation = await prisma.conversation.findUnique({
+            where: { id: conversationId },
+            include: { users: true }
+        });
+
+        if (!conversation) {
+            return new NextResponse('Not Found', { status: 404 });
+        }
+
+        // sirf member delete kar sakta hai
+        if (!conversation.userIds.includes(currentUser.id)) {
+            return new NextResponse('Forbidden', { status: 403 });
+        }
+
+        const deletedConversation = await prisma.conversation.deleteMany({
+            where: {
+                id: conversationId,
+                userIds: { hasSome: [currentUser.id] }
+            }
+        });
+
+        return NextResponse.json(deletedConversation);
+
+    } catch (error) {
+        console.error('ERROR_CONVERSATION_DELETE', error);
+        return new NextResponse('Internal Error', { status: 500 });
+    }
+}
