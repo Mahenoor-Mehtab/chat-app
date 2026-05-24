@@ -1,5 +1,6 @@
 'use client'
 
+import LoadingModal from "@/app/components/LoadingModal";
 import Modal from "@/app/components/Modal";
 import { User } from "@prisma/client";
 import axios from "axios";
@@ -47,7 +48,9 @@ const GroupChatModal: React.FC<GroupChatModalProps> = ({ isOpen, onClose, users 
     if (!isOpen) return null;
 
     return (
+        
          <Modal isOpen={isOpen} onClose={onClose}>
+            {isLoading && <LoadingModal />}
         <div className="fixed inset-0 z-50 flex items-center justify-center">
             {/* Overlay */}
             <div className="fixed inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />

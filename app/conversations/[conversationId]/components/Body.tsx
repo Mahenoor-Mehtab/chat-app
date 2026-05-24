@@ -4,6 +4,7 @@ import { FullMessageType } from '@/app/types'
 import React, { useEffect, useRef, useState } from 'react'
 import MessageBox from '@/app/conversations/[conversationId]/components/MessageBox'
 import axios from 'axios'
+import { pusherClient } from '@/app/lib/pusher'
 
 interface BodyProps {
    initialMessages: FullMessageType[]
@@ -18,11 +19,38 @@ const Body: React.FC<BodyProps> = ({initialMessages}) => {
       .catch((error) => {
         console.error('Failed to mark conversation as seen:', error)
       })
-  }, [conversationId])
+  }, [conversationId, messages])
 
     useEffect(()=>{
     bottomRef.current?.scrollIntoView();
   }, [messages])
+
+  useEffect(() => {
+    if (!pusherClient) return  
+    pusherClient.subscribe(conversationId)
+
+    const messageHandler = (message: FullMessageType) => {
+        setMessages((current) => [...current, message])
+    }
+
+    const updateMessageHandler = (newMessage: FullMessageType) => {
+        setMessages((current) => current.map((currentMessage) => {
+            if (currentMessage.id === newMessage.id) {
+                return newMessage
+            }
+            return currentMessage
+        }))
+    }
+
+    pusherClient.bind('messages:new', messageHandler)
+    pusherClient.bind('message:update', updateMessageHandler)
+
+    return () => {
+        pusherClient.unsubscribe(conversationId)
+        pusherClient.unbind('messages:new', messageHandler)
+        pusherClient.unbind('message:update', updateMessageHandler)
+    }
+}, [conversationId])
   
   return (
     <div className="flex-1 overflow-y-auto bg-[#0f0c29]">
