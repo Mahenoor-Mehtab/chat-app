@@ -3,11 +3,12 @@ import useConversation from '@/app/hooks/useConversation';
 import { FullConversationType } from '@/app/types'
 import clsx from 'clsx';
 import { useRouter } from 'next/navigation';
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { MdOutlineGroupAdd } from 'react-icons/md';
 import ConversationBox from './ConversationBox';
 import GroupChatModal from './GroupChatModal';
 import { User } from '@prisma/client';
+import { pusherClient } from '@/app/lib/pusher';
 
 interface ConversationListProps{
     initialItems : FullConversationType[];
@@ -19,6 +20,35 @@ const ConversationList: React.FC<ConversationListProps> = ({initialItems, users}
   const [isModalOpen , setIsModelOpen] = useState(false)
   const router = useRouter()
   const {conversationId, isOpen} = useConversation();
+
+  useEffect(() => {
+    pusherClient.subscribe(conversationId)
+
+    const updateHandler = (conversation: FullConversationType) => {
+        setItems((current) => current.map((currentConversation) => {
+            if (currentConversation.id === conversation.id) {
+                return { ...currentConversation, messages: conversation.messages }
+            }
+            return currentConversation
+        }))
+    }
+
+    const newConversationHandler = (conversation: FullConversationType) => {
+        setItems((current) => {
+            if (current.find((c) => c.id === conversation.id)) return current
+            return [conversation, ...current]
+        })
+    }
+
+    pusherClient.bind('conversation:update', updateHandler)
+    pusherClient.bind('conversation:new', newConversationHandler)
+
+    return () => {
+        pusherClient.unsubscribe(conversationId)
+        pusherClient.unbind('conversation:update', updateHandler)
+        pusherClient.unbind('conversation:new', newConversationHandler)
+    }
+}, [conversationId])
 
   return (
    <>

@@ -17,6 +17,12 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+
+      turbopack: {
+        resolveAlias: {
+            'pusher-js': 'pusher-js/dist/web/pusher.js'
+        }
+    }
 };
 
 export default nextConfig;

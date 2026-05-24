@@ -10,6 +10,7 @@ import { format } from 'date-fns'
 import axios from 'axios'
 import { useRouter } from 'next/navigation'
 import useConversation from '@/app/hooks/useConversation'
+import LoadingModal from '@/app/components/LoadingModal'
 
 interface HeaderProps {
     conversation: Conversation & {
@@ -55,6 +56,7 @@ const Header: React.FC<HeaderProps> = ({ conversation }) => {
 
     return (
         <>
+         {isDeleting && <LoadingModal />}
             <div className="bg-[#0f0c29]/80 backdrop-blur-xl w-full flex border-b border-white/10 sm:px-4 py-3 px-4 lg:px-6 justify-between items-center shadow-sm">
                 <div className="flex gap-3 items-center">
                     <Link

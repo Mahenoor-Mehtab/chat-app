@@ -1,6 +1,7 @@
 import getCurrentUser from "@/app/actions/getCurrentUser";
 import { NextResponse } from "next/server";
 import  prisma  from "@/app/lib/prismadb"
+import { pusherServer } from "@/app/lib/pusher";
 
 export async function POST(request: Request) {
     try {
@@ -65,6 +66,8 @@ export async function POST(request: Request) {
                 messages: { include: { seen: true } }
             }
         });
+
+        await pusherServer.trigger(conversationId, 'messages:new', newMessage);
 
         //  Case 6: Success response bhejo ✅
         return NextResponse.json(newMessage, { status: 200 });
